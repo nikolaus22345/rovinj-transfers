@@ -123,6 +123,8 @@ function clientData(ctx, extra = {}) {
     wa: cfg.contact.whatsapp,
     email: cfg.contact.email,
     phone: cfg.contact.phone,
+    confirmMinutes: cfg.contact.confirmMinutes,
+    formEndpoint: `https://formsubmit.co/ajax/${cfg.forms.target}`,
     maxPax: cfg.policies.maxPaxOnline,
     returnFactor: cfg.policies.returnFactor,
     hub: { id: 'rovinj', name: ctx.place('rovinj') },
@@ -754,7 +756,8 @@ export function book(ctx) {
         )
         .join('')}
     </ol>
-    <p class="lead">${ctx.T(b.review.lead)}</p>
+    <p class="lead" id="b-review-lead">${ctx.T(b.review.lead)}</p>
+    <p class="deliver" id="b-deliver" role="status" aria-live="polite" hidden></p>
     <pre class="msg" id="b-msg"></pre>
     <div class="review-actions">
       <a class="btn btn-amber btn-lg" id="b-send-wa" href="${ctx.wa(t.ui.waHello)}" target="_blank" rel="noopener">${icon('chat')}${b.review.whatsapp}</a>
@@ -802,6 +805,9 @@ export function book(ctx) {
       booster: b.booster,
       copied: t.ui.copied,
       copy: b.review.copy,
+      review: Object.fromEntries(
+        ['title', 'lead', 'sending', 'sentTitle', 'sentLead', 'failTitle', 'failLead', 'stepSent', 'whatsappAlt', 'another', 'autoreply', 'edit'].map((k) => [k, ctx.T(b.review[k])])
+      ),
       timeHintAirport: b.timeHintAirport,
     },
   });

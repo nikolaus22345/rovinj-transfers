@@ -58,12 +58,22 @@ Dok fotografija nema, stranica prikazuje nacrtane siluete vozila.
 
 1. Gost bira relaciju, datum, putnike, dječje sjedalice i prtljagu. Cijena se odmah prikazuje.
 2. Gumb za provjeru zahtjeva (EN „Review request”, DE „Anfrage prüfen”, IT „Controlla la richiesta”) složi poruku s referencom (npr. `RT-261002-K3F9`) i svim podacima. Gost vidi status: *zahtjev spreman → pošalji nama → mi potvrđujemo*.
-3. Gost poruku šalje jednim klikom na WhatsApp ili e-mail, ili je kopira za Viber. Na kraju poruke je **link za potvrdu**.
+3. Stranica zahtjev **sama šalje na vaš e-mail** (vidi dolje). Gost vidi „Zahtjev poslan”, a ako slanje ne uspije, ponuđeni su mu gumbi za WhatsApp, e-mail i Viber. U poruci je **link za potvrdu**.
 4. Vi otvorite link (na mobitelu, iz WhatsAppa ili e-maila). Otvara se stranica `/potvrda/` s rezervacijom na hrvatskom:
    - **Prihvati vožnju:** po želji upišete vozača, njegov telefon, vozilo i registraciju te poruku. Jednim dodirom gostu šaljete potvrdu **na njegovom jeziku** (WhatsApp ili e-mail).
    - **Dodaj u kalendar:** preuzme se `.ics` datoteka s vožnjom i povratkom, za kalendar na mobitelu.
    - **Odbij ili predloži drugo vrijeme:** gotove poruke „popunjeno”, „predlažemo X sati” ili „nazovite nas”, također na jeziku gosta.
 5. Na tom uređaju stranica pamti je li rezervacija potvrđena ili odbijena.
+
+### Prijem zahtjeva na e-mail
+
+Svaki zahtjev stiže na adresu iz `config.js` → `forms.target` (sada `nikolacvitanovic.hr@gmail.com`), preko servisa [FormSubmit](https://formsubmit.co). Ne treba račun ni backend, a radi na bilo kojoj domeni pa se ništa ne mijenja kad spojite svoju. E-mail sadrži referencu, relaciju, datum, cijenu, kontakt gosta, cijelu poruku i **link za potvrdu**. „Odgovori” ide izravno gostu. Ako je gost upisao e-mail, dobiva i potvrdu o primitku na svom jeziku.
+
+**Jednokratna aktivacija (obavezno):** nakon objave pošaljite jedan probni zahtjev s same stranice. FormSubmit će na `forms.target` poslati e-mail s linkom za aktivaciju. Kliknite ga jednom. Do aktivacije slanje ne prolazi, a gost vidi gumbe za ručno slanje. Provjerite i mapu Spam.
+
+Adresa se vidi u kodu stranice. Za zaštitu od spama, nakon aktivacije FormSubmit prikaže nasumični ID: upišite ga u `forms.target` umjesto e-maila.
+
+Podaci gostiju prolaze kroz FormSubmit (SAD). To je navedeno u politici privatnosti, a pravnik neka provjeri je li dovoljno za GDPR.
 
 Podaci rezervacije putuju unutar samog linka, u dijelu iza znaka `#`, koji se nikad ne šalje poslužitelju. Zato sustav radi bez baze i bez backenda. Ograničenje je da nema zajedničkog popisa rezervacija ni automatskih e-mailova. Ako to zatreba, može se dodati mali backend, npr. Cloudflare Workers i servis za slanje e-mailova.
 
@@ -137,7 +147,8 @@ dist/                  gotova stranica (generira je build, nije u gitu)
 ## Prije objave provjerite
 
 - [ ] konačni naziv i domena (`config.js`), zatim `npm run og`
-- [ ] telefon, WhatsApp i Viber broj
+- [ ] telefon, WhatsApp i Viber broj (upisani: +385 97 601 9558)
+- [ ] probni zahtjev nakon objave i klik na aktivacijski link u e-mailu (`forms.target`)
 - [ ] OIB, upis u registar, PDV status, broj licence za prijevoz putnika, kućni broj adrese
 - [ ] stvarne cijene za relacije i izlete
 - [ ] modeli vozila i fotografije, marka vozila u `brand.fleet`

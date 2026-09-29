@@ -436,13 +436,98 @@ const mapApi = { listeners: [] };
     line(M.payment, form.pay.value === 'card' ? T.card : T.cash);
     line(M.notes, el('notes').value.trim());
     L.push('', tpl(M.confirmLink, { brand: D.brand }), link);
-    return { text: L.join('\n'), ref, subject: tpl(M.subject, { ref }), link };
+    return { text: L.join('\n'), ref, subject: tpl(M.subject, { ref }), link, booking, route: `${s.from} → ${s.to}`, total: s.total == null ? M.quote : money(s.total) };
   }
 
   const review = el('review');
+  const R = T.review || {};
+  const steps = $$('.status li', review);
+  const doneDot = steps[0] ? $('.st-dot', steps[0]).innerHTML : '✓';
+  const orig = {
+    title: $('#b-review-title').textContent,
+    lead: el('review-lead').textContent,
+    wa: el('send-wa').lastChild.textContent,
+    edit: el('edit').textContent,
+    step2: steps[1] ? steps[1].lastElementChild.textContent : '',
+    step2dot: steps[1] ? $('.st-dot', steps[1]).innerHTML : '',
+  };
   let current = null;
+  let sent = false;
+
+  // Shows the request as ready (default), sent, or "send it yourself" (delivery failed)
+  function showDelivery(state) {
+    const isSent = state === 'sent';
+    sent = isSent;
+    $('#b-review-title').textContent = { sent: R.sentTitle, failed: R.failTitle }[state] || orig.title;
+    el('review-lead').textContent =
+      state === 'sent' ? tpl(R.sentLead, { ref: current.ref }) : state === 'failed' ? R.failLead : orig.lead;
+    el('deliver').hidden = state !== 'sending';
+    el('deliver').textContent = state === 'sending' ? R.sending : '';
+    el('msg').hidden = isSent;
+    el('send-mail').hidden = isSent;
+    el('send-viber').hidden = isSent;
+    el('copy').hidden = isSent;
+    el('viber-hint').hidden = true;
+    el('send-wa').lastChild.textContent = isSent ? R.whatsappAlt : orig.wa;
+    el('send-wa').href = `https://wa.me/${D.wa}?text=${encodeURIComponent(isSent ? tpl(T.msg.followup, { ref: current.ref }) : current.text)}`;
+    el('edit').textContent = isSent ? R.another : orig.edit;
+    if (steps.length > 2) {
+      steps[1].classList.toggle('is-done', isSent);
+      steps[1].classList.toggle('is-current', !isSent);
+      steps[2].classList.toggle('is-current', isSent);
+      if (isSent) steps[2].setAttribute('aria-current', 'step');
+      else steps[2].removeAttribute('aria-current');
+      if (isSent) steps[1].removeAttribute('aria-current');
+      else steps[1].setAttribute('aria-current', 'step');
+      $('.st-dot', steps[1]).innerHTML = isSent ? doneDot : orig.step2dot;
+      steps[1].lastElementChild.textContent = isSent ? R.stepSent : orig.step2;
+    }
+  }
+
+  // Sends the request to our inbox (FormSubmit). Returns true only when the service accepts it.
+  async function deliver(c) {
+    const b = c.booking;
+    const payload = {
+      _subject: `${c.subject} · ${b.n}`,
+      _template: 'table',
+      _captcha: 'false',
+      _honey: '',
+      Reference: c.ref,
+      Guest: b.n,
+      Phone: b.ph,
+      Route: c.route,
+      Date: `${b.dt} ${b.tm}`,
+      Price: c.total,
+      'Guest language': D.lang.toUpperCase(),
+      'Confirm the ride (open this link)': c.link,
+      Message: c.text,
+    };
+    if (b.e) {
+      payload.email = b.e; // FormSubmit uses this as reply-to and sends the receipt to it
+      payload._autoresponse = tpl(R.autoreply, { name: b.n, ref: c.ref });
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch(D.formEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      return res.ok && (data.success === true || data.success === 'true');
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  let busy = false;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (busy) return;
     const errs = validate();
     const box = el('error');
     if (errs.length) {
@@ -452,6 +537,7 @@ const mapApi = { listeners: [] };
       return;
     }
     box.hidden = true;
+    busy = true;
     current = await compose();
     el('msg').textContent = current.text;
     const test = el('operator-test');
@@ -459,18 +545,30 @@ const mapApi = { listeners: [] };
       test.href = current.link;
       test.hidden = false;
     }
-    el('send-wa').href = `https://wa.me/${D.wa}?text=${encodeURIComponent(current.text)}`;
     el('send-mail').href = `mailto:${D.email}?subject=${encodeURIComponent(current.subject)}&body=${encodeURIComponent(current.text)}`;
+    showDelivery('sending');
+    el('send-wa').href = `https://wa.me/${D.wa}?text=${encodeURIComponent(current.text)}`;
     form.hidden = true;
     review.hidden = false;
     review.focus({ preventScroll: true });
     review.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     try { sessionStorage.removeItem('rt-prefill'); } catch { /* ignore */ }
+    const ok = await deliver(current);
+    showDelivery(ok ? 'sent' : 'failed');
+    // the page got shorter (message hidden), so keep the result in view
+    if (review.getBoundingClientRect().top < 0) review.scrollIntoView({ behavior: 'auto', block: 'start' });
+    busy = false;
   });
   el('edit').addEventListener('click', () => {
     review.hidden = true;
     form.hidden = false;
     el('viber-hint').hidden = true;
+    if (sent) {
+      // a new request after a sent one: start with an empty form
+      form.reset();
+      $$('[data-stepper] input', form).forEach((i) => i.dispatchEvent(new Event('change')));
+      render();
+    }
     form.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   });
   el('copy').addEventListener('click', (e) => current && copyText(current.text, e.currentTarget));

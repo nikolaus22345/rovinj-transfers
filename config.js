@@ -16,13 +16,21 @@ export default {
   },
 
   contact: {
-    phoneDisplay: '+385 91 XXX XXXX', // TODO: shown on the site
-    phone: '+38591XXXXXXX', // TODO: international format, used for tel: and Viber links
-    whatsapp: '38591XXXXXXX', // TODO: digits only, no + or spaces (wa.me format)
-    email: 'booking@rovinjtransfers.example', // TODO: an address on your own domain
+    phoneDisplay: '+385 97 601 9558', // shown on the site
+    phone: '+385976019558', // international format, used for tel: and Viber links
+    whatsapp: '385976019558', // digits only, no + or spaces (wa.me format)
+    email: 'rovinjtransfers.hr@gmail.com', // public address shown on the site (later: an address on your own domain)
     supportFrom: '07:00', // WhatsApp and phone support hours (local time)
     supportTo: '23:00',
     confirmMinutes: 15, // how fast you promise to confirm a request
+  },
+
+  // Booking requests are delivered to your inbox by FormSubmit (no account, no backend, works on any domain).
+  // The first request after going live sends ONE activation email to `target`. Click the link in it once.
+  // Optional: after activating, FormSubmit shows a random id for this address. Put it in `target`
+  // instead of the email, so the address is not readable in the page source.
+  forms: {
+    target: 'nikolacvitanovic.hr@gmail.com', // where every request arrives (private inbox)
   },
 
   company: {
