@@ -135,8 +135,9 @@ write(
 // Hosting files for Netlify / Cloudflare Pages (_headers) and Apache (.htaccess). Not needed on Vercel.
 if (!onVercel) write(
   '_headers',
-  `/assets/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Frame-Options: SAMEORIGIN\n`
+  `/assets/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Frame-Options: SAMEORIGIN\n/potvrda/*\n  X-Robots-Tag: noindex, nofollow\n`
 );
+if (!onVercel) write('_redirects', `/en/* /:splat 301\n`);
 if (!onVercel) write(
   '.htaccess',
   `# Apache / LiteSpeed hosting
